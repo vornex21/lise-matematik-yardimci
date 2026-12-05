@@ -425,7 +425,7 @@ CURRICULUM = {
             "19. ve 20. Yüzyılda Toplumsal Hayattaki Değişimler"
         ]
     },
-    "12. Sınıf / YKS": {
+        "12. Sınıf / YKS": {
         "Matematik": [
             "Üstel ve Logaritmik Fonksiyonlar",
             "Gerçek Sayı Dizileri (Aritmetik ve Geometrik Dizi)",
@@ -437,12 +437,82 @@ CURRICULUM = {
             "Çemberin Analitik İncelemesi"
         ],
         "Fizik": [
-    "Düzgün Çembersel Hareket ve Açısal Momentum",
-    "Kütle Çekim Yasaları ve Kepler Yasaları",
-    "Basit Harmonik Hareket",
-    "Dalga Mekaniği (Kırınım, Girişim ve Doppler)",
-    "Elektromanyetik Dalgalar",
-    "Atom Fiziğine Giriş ve Radyoaktivite",
-    "Modern Fizik (Rölativite, Fotoelektrik, Compton)",
-    "Modern Fiziğin Teknolojideki Uygulamaları"
-],
+            "Düzgün Çembersel Hareket ve Açısal Momentum",
+            "Kütle Çekim Yasaları ve Kepler Yasaları",
+            "Basit Harmonik Hareket",
+            "Dalga Mekaniği (Kırınım, Girişim ve Doppler)",
+            "Elektromanyetik Dalgalar",
+            "Atom Fiziğine Giriş ve Radyoaktivite",
+            "Modern Fizik (Rölativite, Fotoelektrik, Compton)",
+            "Modern Fiziğin Teknolojideki Uygulamaları"
+        ],
+        "Kimya": [
+            "Kimya ve Elektrik (Redoks, İndirgenme-Yükseltgenme)",
+            "Elektrotlar ve Elektrokimyasal Piller (Galvanik/Elektroliz)",
+            "Karbon Kimyasına Giriş (Hibritleşme ve Molekül Geometrisi)",
+            "Organik Bileşikler: Hidrokarbonlar (Alkan, Alken, Alkin)",
+            "Organik Bileşikler: Fonksiyonel Gruplar (Alkol, Eter, Aldehit, Keton, Karboksilik Asit, Ester)"
+        ],
+        "Biyoloji": [
+            "Nükleik Asitler (DNA ve RNA'nın Yapısı)",
+            "Genetik Şifre ve Protein Sentezi",
+            "Canlılarda Enerji Dönüşümleri (Fotosentez ve Kemosentez)",
+            "Hücresel Solunum (Oksijenli ve Oksijensiz Solunum, Fermentasyon)",
+            "Bitki Biyolojisi (Bitkisel Dokular, Organlar, Taşıma ve Üreme)",
+            "Canlılar ve Çevre"
+        ],
+        "Türk Dili ve Edebiyatı": [
+            "Giriş (Edebiyat ve Felsefe/Psikoloji)",
+            "Hikaye (1980 Sonrası Türk Hikayesi)",
+            "Şiir (Cumhuriyet Dönemi Saf Şiir, Toplumcu Şiir, Garip, İkinci Yeni vb.)",
+            "Roman (Cumhuriyet Dönemi Romanı - Bireyin İç Dünyası, Toplumcu, Modernist)",
+            "Tiyatro (Cumhuriyet Dönemi Tiyatrosu)",
+            "Deneme ve Söylev (Nutuk)"
+        ],
+        "Tarih": [
+            "20. Yüzyıl Başlarında Osmanlı Devleti ve Dünya",
+            "Milli Mücadele (Hazırlık, Cepheler ve Antlaşmalar)",
+            "Atatürkçülük ve Türk İnkılabı",
+            "İki Dünya Savaşı Arasındaki Dönemde Türkiye ve Dünya",
+            "II. Dünya Savaşı Sürecinde ve Sonrasında Türkiye",
+            "Soğuk Savaş Dönemi ve Toplumsal Değişmeler",
+            "Yumuşama Dönemi ve Küreselleşen Dünya"
+        ]
+    },
+    "Üniversite": {
+        "Matematik / Kalkülüs": [
+            "Limit, Süreklilik ve Türev Kuralları",
+            "Türev Uygulamaları (Grafik Çizimi, L'Hopital, Optimizasyon)",
+            "İntegral Teknikleri (Değişken Değiştirme, Kısmi İntegral, Basit Kesirler)",
+            "Belirli İntegral Uygulamaları (Alan, Hacim, Yay Uzunluğu)",
+            "Sonsuz Diziler ve Seriler (Kriter Testleri, Taylor/Maclaurin)",
+            "Çok Değişkenli Fonksiyonlar ve Kısmi Türev",
+            "Çift ve Üçlü İntegraller"
+        ],
+        "Lineer Cebir": [
+            "Lineer Denklem Sistemleri ve Gauss Eleme Yöntemi",
+            "Matrisler, İşlemler ve Matris Tersi",
+            "Determinant Özellikleri ve Cramer Kuralı",
+            "Vektör Uzayları ve Alt Uzaylar",
+            "Lineer Bağımsızlık, Taban (Baz) ve Boyut",
+            "Özdeğerler, Özvektörler ve Köşegenleştirme"
+        ],
+        "Fizik (Mekanik / Elektrik)": [
+            "Vektörler ve 1D/2D Kinematik Hareket",
+            "Newton Hareket Yasaları ve Sürtünme",
+            "İş, Kinetik/Potansiyel Enerji ve Korunum",
+            "Çizgisel Momentum ve Çarpışmalar",
+            "Coulomb Yasası ve Elektrik Alanı",
+            "Gauss Yasası ve Elektriksel Potansiyel",
+            "Kapasitans, Direnç ve DC Devreleri"
+        ],
+        "Programlama / Yazılım": [
+            "Algoritma Mantığı ve Değişkenler",
+            "Koşullu İfadeler (If-Else) ve Döngüler (For-While)",
+            "Fonksiyonlar ve Parametre Aktarımı",
+            "Diziler (Arrays) ve Metin İşlemleri (Strings)",
+            "Temel Veri Yapıları (Listeler, Sözlükler/Maps)",
+            "Nesne Yönelimli Programlama (OOP - Sınıf, Kalıtım)"
+        ]
+    }
+}
