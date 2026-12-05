@@ -4,7 +4,7 @@ from google import genai
 from google.genai import types
 import os
 from datetime import date
-from PyPDF2 import PdfReader
+from pypdf import PdfReader
 
 # ====================== GEMINI CLIENT ======================
 api_key = st.secrets.get("GEMINI_API_KEY") or os.environ.get("GEMINI_API_KEY")
@@ -432,7 +432,7 @@ CURRICULUM = {
 with st.sidebar:
     st.title("🎓 Ders Yardımcım")
 
-    # 1. MODEL SEÇİMİ (Güncel gemini-3.8-flash modeli eklendi)
+    # 1. MODEL SEÇİMİ
     model_options = ["gemini-3.8-flash", "gemini-2.5-pro"]
     selected_model = st.selectbox("🤖 Yapay Zekâ Modeli", model_options, index=0)
 
@@ -474,7 +474,7 @@ is_selection_complete = (
     selected_subject != "-- Önce Ders Seçiniz --"
 )
 
-# AI Sorgu Fonksiyonu (Güncel Gemini Modeli)
+# AI Sorgu Fonksiyonu
 def ask_gemini(prompt_text):
     if "gemini_client" not in st.session_state:
         return "⚠️ API bağlantısı kurulamadı. Lütfen API anahtarınızı kontrol edin."
@@ -488,12 +488,14 @@ def ask_gemini(prompt_text):
     
     contents = []
     if st.session_state.uploaded_file:
-        if st.session_state.uploaded_file.type == "application/pdf":
-            reader = PdfReader(st.session_state.uploaded_file)
-            pdf_text = "".join([page.extract_text() for page in reader.pages if page.extract_text()])
+        uploaded = st.session_state.uploaded_file
+        uploaded.seek(0)  # Stream'in başa alınması
+        if uploaded.type == "application/pdf":
+            reader = PdfReader(uploaded)
+            pdf_text = "".join([page.extract_text() or "" for page in reader.pages])
             contents.append(f"Yüklenen Doküman İçeriği:\n{pdf_text}")
         else:
-            img = Image.open(st.session_state.uploaded_file)
+            img = Image.open(uploaded)
             contents.append(img)
 
     contents.append(prompt_text)
@@ -509,6 +511,7 @@ def ask_gemini(prompt_text):
         return f"⚠️ Gemini API İsteği Başarısız Oldu: {str(e)}"
 
 # Seçim Durumu ve Hızlı Araçlar
+generate_quiz = False
 if is_selection_complete:
     st.info(f"🎯 **Sınıf:** `{selected_grade}` | **Ders:** `{selected_subject}` | **Konu:** `{selected_topic}` | **Model:** `{selected_model}`")
     
@@ -530,7 +533,6 @@ if is_selection_complete:
 
 else:
     st.warning("⚠️ Lütfen sağ menüden **Sınıf**, **Ders** ve **Konu** seçimi yapınız.")
-    generate_quiz = False
 
 # ====================== AÇILIR-KAPANIR ÖZET ALANI ======================
 if st.session_state.current_summary and is_selection_complete:
