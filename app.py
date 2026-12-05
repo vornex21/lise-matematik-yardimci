@@ -437,4 +437,12 @@ CURRICULUM = {
             "Çemberin Analitik İncelemesi"
         ],
         "Fizik": [
-            "Düzgün Çembersel 
+    "Düzgün Çembersel Hareket ve Açısal Momentum",
+    "Kütle Çekim Yasaları ve Kepler Yasaları",
+    "Basit Harmonik Hareket",
+    "Dalga Mekaniği (Kırınım, Girişim ve Doppler)",
+    "Elektromanyetik Dalgalar",
+    "Atom Fiziğine Giriş ve Radyoaktivite",
+    "Modern Fizik (Rölativite, Fotoelektrik, Compton)",
+    "Modern Fiziğin Teknolojideki Uygulamaları"
+],
