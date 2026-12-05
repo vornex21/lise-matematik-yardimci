@@ -38,6 +38,7 @@ themes = {
         color: black;
         border-radius: 12px;
         font-weight: bold;
+        border: none;
     }
     </style>
     """,
@@ -45,28 +46,38 @@ themes = {
     "Altın & Beyaz": """
     <style>
     .stApp {
-        background: linear-gradient(135deg, #fffdf5 0%, #fdf6e3 50%, #fff8e7 100%);
-        color: #3d2b1f;
+        background: linear-gradient(145deg, #0f0e0d 0%, #1a1714 40%, #12100e 100%);
+        color: #f5e8c7;
     }
     h1, h2, h3 {
-        background: linear-gradient(90deg, #b8860b, #daa520, #ffd700);
+        background: linear-gradient(90deg, #f6e27a, #d4af37, #f9e79f, #c9a227);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
         font-weight: 700;
+        text-shadow: 0 0 20px rgba(212, 175, 55, 0.3);
     }
     [data-testid="stSidebar"] {
-        background: linear-gradient(180deg, #fffaf0, #f5e6c8);
-        border-right: 3px solid #daa520;
+        background: linear-gradient(180deg, #141210 0%, #1c1915 100%);
+        border-right: 2px solid #d4af37;
+        box-shadow: 4px 0 20px rgba(212, 175, 55, 0.15);
     }
     .stButton > button {
-        background: linear-gradient(90deg, #daa520, #ffd700);
-        color: #3d2b1f;
+        background: linear-gradient(135deg, #d4af37, #f6e27a, #c9a227);
+        color: #1a1510;
         border-radius: 12px;
-        font-weight: bold;
-        border: 1px solid #b8860b;
+        font-weight: 700;
+        border: none;
+        box-shadow: 0 4px 15px rgba(212, 175, 55, 0.4);
     }
     .stButton > button:hover {
-        background: linear-gradient(90deg, #ffd700, #ffec8b);
+        background: linear-gradient(135deg, #f6e27a, #ffec8b, #d4af37);
+        box-shadow: 0 6px 20px rgba(212, 175, 55, 0.6);
+        transform: translateY(-1px);
+    }
+    [data-testid="stMetric"] {
+        background: rgba(212, 175, 55, 0.08);
+        border: 1px solid rgba(212, 175, 55, 0.3);
+        border-radius: 12px;
     }
     </style>
     """,
@@ -74,26 +85,26 @@ themes = {
     "Midnight": """
     <style>
     .stApp {
-        background: linear-gradient(135deg, #0c0c0c 0%, #1a1a1a 50%, #0f0f0f 100%);
+        background: linear-gradient(135deg, #050505 0%, #0f0f0f 50%, #080808 100%);
         color: #e0e0e0;
     }
     h1, h2, h3 {
         color: #ffffff !important;
-        text-shadow: 0 0 10px rgba(255,255,255,0.3);
+        text-shadow: 0 0 15px rgba(255,255,255,0.25);
     }
     [data-testid="stSidebar"] {
-        background: #111111;
-        border-right: 1px solid #333;
+        background: #0a0a0a;
+        border-right: 1px solid #222;
     }
     .stButton > button {
-        background: #222;
+        background: #1a1a1a;
         color: white;
-        border: 1px solid #444;
+        border: 1px solid #333;
         border-radius: 10px;
     }
     .stButton > button:hover {
-        background: #333;
-        border-color: #666;
+        background: #252525;
+        border-color: #555;
     }
     </style>
     """,
@@ -105,7 +116,7 @@ themes = {
         color: #ccd6f6;
     }
     h1, h2, h3 {
-        background: linear-gradient(90deg, #64ffda, #00b4d8);
+        background: linear-gradient(90deg, #64ffda, #00b4d8, #48cae4);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
     }
@@ -118,6 +129,7 @@ themes = {
         color: white;
         border-radius: 12px;
         font-weight: bold;
+        border: none;
     }
     </style>
     """
@@ -149,32 +161,31 @@ CURRICULUM = {
 # ====================== SIDEBAR ======================
 with st.sidebar:
     st.title("🎓 Ders Yardımcım")
-    
-    st.markdown("### 🎨 Tema Seçimi")
-    selected_theme = st.radio(
-        "Tema",
-        options=list(themes.keys()),
-        index=list(themes.keys()).index(st.session_state.theme),
-        label_visibility="collapsed"
+
+    # Tema seçimi (selectbox ile)
+    theme_options = list(themes.keys())
+    selected_theme = st.selectbox(
+        "🎨 Tema",
+        options=theme_options,
+        index=theme_options.index(st.session_state.theme)
     )
-    
-    # Tema değiştiyse güncelle ve yeniden çalıştır
+
     if selected_theme != st.session_state.theme:
         st.session_state.theme = selected_theme
         st.rerun()
-    
+
     st.markdown("---")
-    
+
     selected_grade = st.selectbox("🏫 Sınıf", list(CURRICULUM.keys()))
     selected_subject = st.selectbox("📚 Ders", list(CURRICULUM[selected_grade].keys()))
     selected_topic = st.selectbox("📖 Konu", CURRICULUM[selected_grade][selected_subject])
-    
+
     st.markdown("---")
     st.metric("🔥 Streak", f"{st.session_state.streak} Gün")
 
 # ====================== ANA EKRAN ======================
 st.title("📚 Ders Yardımcım")
-st.caption(f"Aktif Tema: **{st.session_state.theme}**")
+st.caption(f"Aktif Tema → **{st.session_state.theme}**")
 
 st.info(f"**Seçilen:** {selected_grade} → {selected_subject} → {selected_topic}")
 
@@ -190,6 +201,6 @@ if prompt := st.chat_input("Sorunuzu yazın..."):
         st.markdown(prompt)
 
     with st.chat_message("assistant"):
-        response = f"**{selected_topic}** konusuyla ilgili sorunuzu aldım.\n\nŞu an tema testi modundayız. İstediğin temayı soldan seçebilirsin!"
+        response = f"**{selected_topic}** konusuyla ilgili sorunuzu aldım.\n\nTema seçimini soldan selectbox ile değiştirebilirsin."
         st.markdown(response)
         st.session_state.messages.append({"role": "assistant", "content": response})
