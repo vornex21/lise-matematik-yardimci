@@ -34,8 +34,112 @@ today = date.today()
 # ====================== TEMA VE SAYFA ======================
 st.set_page_config(page_title="Ders Yardımcım - Akıllı Eğitim Asistanı", layout="centered", page_icon="🎓")
 
+# Neon Canlı Tema CSS
+neon_css = """
+<style>
+/* Genel arka plan - neon gradient */
+.stApp {
+    background: linear-gradient(135deg, #0a0a1a 0%, #1a0a2e 30%, #0f1a2e 70%, #0a1a1a 100%);
+    color: #e0f7ff;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+/* Başlıklar neon efekti */
+h1, h2, h3 {
+    background: linear-gradient(90deg, #00f5ff, #ff00ff, #00ff88);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 0 10px rgba(0, 245, 255, 0.5);
+    font-weight: 700;
+}
+
+/* Sidebar neon */
+[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #0d0d1f 0%, #1a0d2e 100%);
+    border-right: 2px solid #00f5ff;
+    box-shadow: 5px 0 20px rgba(0, 245, 255, 0.3);
+}
+
+/* Butonlar neon glow */
+.stButton > button {
+    background: linear-gradient(90deg, #00f5ff, #ff00aa);
+    color: #000;
+    border: none;
+    border-radius: 12px;
+    padding: 0.6rem 1.2rem;
+    font-weight: bold;
+    box-shadow: 0 0 15px rgba(0, 245, 255, 0.6), 0 0 30px rgba(255, 0, 170, 0.4);
+    transition: all 0.3s ease;
+}
+.stButton > button:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 25px rgba(0, 245, 255, 0.9), 0 0 50px rgba(255, 0, 170, 0.6);
+}
+
+/* Metrik ve info kutuları */
+[data-testid="stMetric"] {
+    background: rgba(0, 245, 255, 0.1);
+    border: 1px solid #00f5ff;
+    border-radius: 12px;
+    padding: 10px;
+    box-shadow: 0 0 10px rgba(0, 245, 255, 0.3);
+}
+
+.stAlert, .stInfo, .stWarning, .stSuccess, .stError {
+    border-radius: 12px;
+    border-left: 4px solid #00ff88;
+    background: rgba(0, 255, 136, 0.1);
+}
+
+/* Chat mesajları */
+[data-testid="stChatMessage"] {
+    border-radius: 16px;
+    padding: 12px;
+    margin: 8px 0;
+    box-shadow: 0 0 15px rgba(255, 0, 255, 0.2);
+}
+
+/* Expander */
+.streamlit-expanderHeader {
+    background: linear-gradient(90deg, #ff00aa, #00f5ff);
+    color: white !important;
+    border-radius: 10px;
+    font-weight: bold;
+}
+
+/* Selectbox ve inputlar */
+.stSelectbox, .stTextInput, .stFileUploader {
+    background: rgba(10, 10, 30, 0.7);
+    border-radius: 10px;
+    border: 1px solid #00f5ff;
+}
+
+/* Scrollbar neon */
+::-webkit-scrollbar {
+    width: 8px;
+}
+::-webkit-scrollbar-track {
+    background: #0a0a1a;
+}
+::-webkit-scrollbar-thumb {
+    background: linear-gradient(#00f5ff, #ff00ff);
+    border-radius: 10px;
+}
+</style>
+"""
+
 if st.session_state.dark_mode:
-    st.markdown("""<style>.stApp { background-color: #0f172a; color: #f3f4f6; }</style>""", unsafe_allow_html=True)
+    st.markdown(neon_css, unsafe_allow_html=True)
+else:
+    # Açık mod için daha yumuşak neon
+    st.markdown("""
+    <style>
+    .stApp { background: linear-gradient(135deg, #f0f8ff 0%, #e6f7ff 100%); color: #1a1a2e; }
+    h1, h2, h3 { color: #0066cc; }
+    .stButton > button { background: linear-gradient(90deg, #00ccff, #ff66cc); color: white; border-radius: 12px; }
+    </style>
+    """, unsafe_allow_html=True)
+
 
 # ====================== TAM MÜFREDAT VERİ YAPISI ======================
 CURRICULUM = {
