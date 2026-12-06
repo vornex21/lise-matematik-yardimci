@@ -205,3 +205,84 @@ with st.sidebar:
     if st.session_state.pomodoro_running and st.session_state.pomodoro_end_time:
         remaining = max(0, int(st.session_state.pomodoro_end_time - time.time()))
         mins, secs = divmod(remaining, 60)
+
+        mode_text = "Çalışma" if st.session_state.pomodoro_mode == "work" else "Mola"
+        st.metric(mode_text, f"{mins:02d}:{secs:02d}")
+
+        if remaining <= 0:
+            st.session_state.pomodoro_running = False
+            if st.session_state.pomodoro_mode == "work":
+                st.success("Çalışma bitti! 5 dk mola zamanı.")
+                st.session_state.pomodoro_mode = "break"
+            else:
+                st.success("Mola bitti! Yeni pomodoro başlatabilirsin.")
+                st.session_state.pomodoro_mode = "work"
+            st.rerun()
+        else:
+            time.sleep(1)
+            st.rerun()
+    else:
+        col1, col2 = st.columns(2)
+        with col1:
+            if st.button("▶ 25 dk Çalış", use_container_width=True):
+                st.session_state.pomodoro_running = True
+                st.session_state.pomodoro_mode = "work"
+                st.session_state.pomodoro_end_time = time.time() + 25 * 60
+                st.rerun()
+        with col2:
+            if st.button("☕ 5 dk Mola", use_container_width=True):
+                st.session_state.pomodoro_running = True
+                st.session_state.pomodoro_mode = "break"
+                st.session_state.pomodoro_end_time = time.time() + 5 * 60
+                st.rerun()
+
+    if st.session_state.pomodoro_running:
+        if st.button("⏹ Durdur", use_container_width=True):
+            st.session_state.pomodoro_running = False
+            st.session_state.pomodoro_end_time = None
+            st.rerun()
+
+    st.markdown("---")
+    st.metric("🔥 Streak", f"{st.session_state.streak} Gün")
+
+# ====================== ANA EKRAN ======================
+st.title("📚 Ders Yardımcım")
+st.caption(f"Tema: **{st.session_state.theme}** | {selected_grade} → {selected_subject} → **{selected_topic}**")
+
+# Hızlı butonlar
+col1, col2, col3 = st.columns(3)
+with col1:
+    if st.button("📝 Konu Özeti", use_container_width=True):
+        prompt = f"{selected_topic} konusunu {selected_grade} seviyesinde özetle. Temel kavramlar, önemli formüller ve ipuçları ver."
+        st.session_state.messages.append({"role": "user", "content": prompt})
+with col2:
+    if st.button("🧪 Mini Test (3 Soru)", use_container_width=True):
+        prompt = f"{selected_topic} konusuyla ilgili {selected_grade} seviyesinde 3 çoktan seçmeli soru hazırla. Cevapları ve açıklamaları en sonda ver."
+        st.session_state.messages.append({"role": "user", "content": prompt})
+with col3:
+    if st.button("🗑️ Sohbeti Temizle", use_container_width=True):
+        st.session_state.messages = []
+        st.rerun()
+
+# Sohbet geçmişi
+for message in st.session_state.messages:
+    with st.chat_message(message["role"]):
+        st.markdown(message["content"])
+
+# Kullanıcıdan gelen prompt varsa Gemini'ye sor
+if st.session_state.messages and st.session_state.messages[-1]["role"] == "user":
+    with st.chat_message("assistant"):
+        with st.spinner("Düşünüyorum..."):
+            answer = ask_gemini(st.session_state.messages[-1]["content"])
+            st.markdown(answer)
+            st.session_state.messages.append({"role": "assistant", "content": answer})
+
+            # Streak güncelle
+            if st.session_state.last_used_date != today and "⚠️" not in answer:
+                st.session_state.streak += 1
+                st.session_state.last_used_date = today
+
+# Chat input
+if prompt := st.chat_input("Sorunuzu yazın..."):
+    st.session_state.messages.append({"role": "user", "content": prompt})
+    st.rerun()
