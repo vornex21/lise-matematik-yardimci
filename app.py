@@ -4,6 +4,10 @@ from google.genai import types
 import os
 from datetime import date
 import time
+from PIL import Image
+from pypdf import PdfReader
+import io
+import requests
 
 # ====================== SAYFA AYARI ======================
 st.set_page_config(
@@ -21,6 +25,8 @@ defaults = {
     "pomodoro_end_time": None,
     "pomodoro_mode": "work",
     "last_used_date": None,
+    "uploaded_file": None,
+    "selected_ai": "Gemini 3.8 Flash"
 }
 for key, value in defaults.items():
     if key not in st.session_state:
@@ -28,13 +34,14 @@ for key, value in defaults.items():
 
 today = date.today()
 
-# ====================== GEMINI CLIENT ======================
-api_key = st.secrets.get("GEMINI_API_KEY") or os.environ.get("GEMINI_API_KEY")
+# ====================== API KEYS ======================
+GEMINI_API_KEY = st.secrets.get("GEMINI_API_KEY") or os.environ.get("GEMINI_API_KEY")
+GROQ_API_KEY = st.secrets.get("GROQ_API_KEY") or os.environ.get("GROQ_API_KEY")
 
-if api_key and "gemini_client" not in st.session_state:
-    st.session_state.gemini_client = genai.Client(api_key=api_key)
+if GEMINI_API_KEY and "gemini_client" not in st.session_state:
+    st.session_state.gemini_client = genai.Client(api_key=GEMINI_API_KEY)
 
-# ====================== TEMA CSS ======================
+# ====================== TEMA ======================
 themes = {
     "Neon Dark": """
     <style>
@@ -71,7 +78,7 @@ themes = {
     "Cyberpunk": """
     <style>
     .stApp { background: linear-gradient(135deg, #0d0221 0%, #1a0533 50%, #0d0221 100%); color: #f0e6ff; }
-    h1, h2, h3 { background: linear-gradient(90deg, #ff00ff, #00ffff, #ff00aa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    h1, h2, h3 { background: linear-gradient(90deg, #ff00ff, #00ffff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
     [data-testid="stSidebar"] { background: #12002b; border-right: 2px solid #ff00ff; }
     .stButton > button { background: linear-gradient(90deg, #ff00ff, #00ffff); color: black; border-radius: 12px; font-weight: bold; border: none; }
     </style>
@@ -79,7 +86,7 @@ themes = {
     "Rose Gold": """
     <style>
     .stApp { background: linear-gradient(135deg, #1a1214 0%, #2a1f22 50%, #1a1214 100%); color: #f8e1e7; }
-    h1, h2, h3 { background: linear-gradient(90deg, #e8b4b8, #f6d4d8, #d4a5a5); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    h1, h2, h3 { background: linear-gradient(90deg, #e8b4b8, #f6d4d8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
     [data-testid="stSidebar"] { background: #1f1618; border-right: 2px solid #e8b4b8; }
     .stButton > button { background: linear-gradient(90deg, #e8b4b8, #f6d4d8); color: #2a1f22; border-radius: 12px; font-weight: bold; border: none; }
     </style>
@@ -87,93 +94,193 @@ themes = {
     "Forest": """
     <style>
     .stApp { background: linear-gradient(135deg, #0b1a12 0%, #12261c 50%, #0b1a12 100%); color: #d8f3dc; }
-    h1, h2, h3 { background: linear-gradient(90deg, #95d5b2, #52b788, #40916c); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    h1, h2, h3 { background: linear-gradient(90deg, #95d5b2, #52b788); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
     [data-testid="stSidebar"] { background: #0f1f16; border-right: 2px solid #52b788; }
     .stButton > button { background: linear-gradient(90deg, #52b788, #95d5b2); color: #0b1a12; border-radius: 12px; font-weight: bold; border: none; }
     </style>
     """
 }
-
 st.markdown(themes[st.session_state.theme], unsafe_allow_html=True)
 
 # ====================== MÜFREDAT ======================
 CURRICULUM = {
     "9. Sınıf": {
-        "Matematik": ["Mantık", "Kümeler", "Denklem ve Eşitsizlikler", "Üçgenler"],
-        "Fizik": ["Hareket ve Kuvvet", "İş Güç Enerji", "Madde"],
-        "Kimya": ["Atom", "Periyodik Sistem", "Maddenin Halleri"],
-        "Biyoloji": ["Hücre", "Canlıların Yapısı"],
+        "Matematik": ["Mantık", "Kümeler", "Denklemler", "Üçgenler"],
+        "Fizik": ["Hareket", "Kuvvet", "Enerji"],
+        "Kimya": ["Atom", "Periyodik Sistem"],
+        "Biyoloji": ["Hücre", "Canlılar"],
         "Türk Dili ve Edebiyatı": ["Hikaye", "Şiir", "Roman"],
-        "Tarih": ["İlk Çağ", "Türk İslam Tarihi"],
+        "Tarih": ["İlk Çağ", "Türk İslam"],
         "Coğrafya": ["Doğal Sistemler", "İklim"]
     },
     "10. Sınıf": {
         "Matematik": ["Fonksiyonlar", "Polinomlar", "Olasılık"],
         "Fizik": ["Elektrik", "Dalgalar", "Optik"],
-        "Kimya": ["Mol", "Asit Baz", "Tepkimeler"],
+        "Kimya": ["Mol", "Asit Baz"],
         "Biyoloji": ["Kalıtım", "Ekosistem"],
         "Türk Dili ve Edebiyatı": ["Hikaye", "Şiir"],
         "Tarih": ["Osmanlı"],
         "Coğrafya": ["Nüfus", "Yer Şekilleri"]
     },
     "11. Sınıf": {
-        "Matematik": ["Trigonometri", "Analitik Geometri", "Olasılık"],
+        "Matematik": ["Trigonometri", "Analitik Geometri"],
         "Fizik": ["Newton", "Momentum", "Manyetizma"],
         "Kimya": ["Gazlar", "Denge"],
-        "Biyoloji": ["Sistemler", "Dolaşım", "Solunum"],
+        "Biyoloji": ["Sistemler", "Dolaşım"],
         "Türk Dili ve Edebiyatı": ["Cumhuriyet Dönemi"],
         "Tarih": ["Yakın Çağ"]
     },
     "12. Sınıf / YKS": {
-        "Matematik": ["Limit", "Türev", "İntegral", "Diziler"],
+        "Matematik": ["Limit", "Türev", "İntegral"],
         "Fizik": ["Çembersel Hareket", "Modern Fizik"],
         "Kimya": ["Organik", "Elektrokimya"],
-        "Biyoloji": ["DNA", "Fotosentez", "Solunum"],
-        "Türk Dili ve Edebiyatı": ["Roman", "Şiir", "Deneme"],
+        "Biyoloji": ["DNA", "Fotosentez"],
+        "Türk Dili ve Edebiyatı": ["Roman", "Şiir"],
         "Tarih": ["Milli Mücadele", "Atatürkçülük"]
     }
 }
 
-# ====================== GEMINI ======================
-def ask_gemini(prompt_text: str):
+# ====================== AI FONKSİYONLARI ======================
+def ask_gemini(prompt_text, model_name="gemini-3.8-flash"):
     if "gemini_client" not in st.session_state:
-        return "⚠️ API anahtarı yok. Secrets'a `GEMINI_API_KEY` ekleyin."
+        return "⚠️ Gemini API anahtarı bulunamadı."
 
     sys_instruction = (
         f"Sen uzman bir öğretmensin. Seviye: {selected_grade}, Ders: {selected_subject}, Konu: {selected_topic}. "
-        f"MEB'e uygun, açık, adım adım ve motive edici Türkçe anlat."
+        f"MEB müfredatına uygun, açık ve adım adım Türkçe anlat."
     )
 
     contents = []
-    for msg in st.session_state.messages[-6:]:
+
+    # Yüklenen dosya varsa ekle
+    if st.session_state.uploaded_file is not None:
+        uploaded = st.session_state.uploaded_file
+        uploaded.seek(0)
+        file_bytes = uploaded.read()
+        uploaded.seek(0)
+
+        if uploaded.type == "application/pdf":
+            try:
+                reader = PdfReader(io.BytesIO(file_bytes))
+                pdf_text = "\n".join([page.extract_text() or "" for page in reader.pages])
+                contents.append(types.Content(role="user", parts=[types.Part(text=f"PDF İçeriği:\n{pdf_text[:12000]}")]))
+            except:
+                pass
+        else:
+            try:
+                contents.append(types.Content(
+                    role="user",
+                    parts=[types.Part.from_bytes(data=file_bytes, mime_type=uploaded.type)]
+                ))
+            except:
+                pass
+
+    # Geçmiş
+    for msg in st.session_state.messages[-5:]:
         role = "user" if msg["role"] == "user" else "model"
         contents.append(types.Content(role=role, parts=[types.Part(text=msg["content"])]))
+
     contents.append(types.Content(role="user", parts=[types.Part(text=prompt_text)]))
 
     try:
         response = st.session_state.gemini_client.models.generate_content(
-            model="gemini-3.8-flash",
+            model=model_name,
             contents=contents,
             config=types.GenerateContentConfig(system_instruction=sys_instruction, temperature=0.4)
         )
         return response.text
     except Exception as e:
-        return f"⚠️ Hata: {str(e)}"
+        return f"⚠️ Gemini Hatası: {str(e)}"
+
+
+def ask_groq(prompt_text, model_name="llama-3.3-70b-versatile"):
+    if not GROQ_API_KEY:
+        return "⚠️ Groq API anahtarı bulunamadı. Secrets'a GROQ_API_KEY ekleyin."
+
+    headers = {
+        "Authorization": f"Bearer {GROQ_API_KEY}",
+        "Content-Type": "application/json"
+    }
+
+    system_msg = (
+        f"Sen uzman bir öğretmensin. Seviye: {selected_grade}, Ders: {selected_subject}, Konu: {selected_topic}. "
+        f"MEB'e uygun, açık ve adım adım Türkçe anlat."
+    )
+
+    messages = [{"role": "system", "content": system_msg}]
+
+    # Geçmiş
+    for msg in st.session_state.messages[-5:]:
+        messages.append({"role": msg["role"] if msg["role"] != "assistant" else "assistant", "content": msg["content"]})
+
+    # Dosya varsa metin olarak ekle (Groq multimodal değil)
+    if st.session_state.uploaded_file and st.session_state.uploaded_file.type == "application/pdf":
+        try:
+            uploaded = st.session_state.uploaded_file
+            uploaded.seek(0)
+            reader = PdfReader(uploaded)
+            pdf_text = "\n".join([p.extract_text() or "" for p in reader.pages])
+            messages.append({"role": "user", "content": f"PDF İçeriği:\n{pdf_text[:8000]}\n\n{prompt_text}"})
+        except:
+            messages.append({"role": "user", "content": prompt_text})
+    else:
+        messages.append({"role": "user", "content": prompt_text})
+
+    data = {
+        "model": model_name,
+        "messages": messages,
+        "temperature": 0.4,
+        "max_tokens": 2048
+    }
+
+    try:
+        res = requests.post("https://api.groq.com/openai/v1/chat/completions", headers=headers, json=data, timeout=30)
+        res.raise_for_status()
+        return res.json()["choices"][0]["message"]["content"]
+    except Exception as e:
+        return f"⚠️ Groq Hatası: {str(e)}"
+
+
+def ask_ai(prompt_text):
+    ai = st.session_state.selected_ai
+
+    if ai == "Gemini 3.8 Flash":
+        return ask_gemini(prompt_text, "gemini-3.8-flash")
+    elif ai == "Gemini 3.1 Pro":
+        return ask_gemini(prompt_text, "gemini-3.1-pro-preview")
+    elif ai == "Groq Llama 3.3 70B":
+        return ask_groq(prompt_text, "llama-3.3-70b-versatile")
+    elif ai == "Groq Mixtral":
+        return ask_groq(prompt_text, "mixtral-8x7b-32768")
+    elif ai == "Groq Gemma2 9B":
+        return ask_groq(prompt_text, "gemma2-9b-it")
+    else:
+        return ask_gemini(prompt_text)
+
 
 # ====================== SIDEBAR ======================
 with st.sidebar:
     st.title("🎓 Ders Yardımcım")
 
-    # Tema (sadece bir tane)
-    selected_theme = st.selectbox(
-        "🎨 Tema",
-        options=list(themes.keys()),
-        index=list(themes.keys()).index(st.session_state.theme),
-        key="theme_selector"
-    )
+    # Tema
+    selected_theme = st.selectbox("🎨 Tema", list(themes.keys()), 
+                                  index=list(themes.keys()).index(st.session_state.theme), key="theme_sel")
     if selected_theme != st.session_state.theme:
         st.session_state.theme = selected_theme
         st.rerun()
+
+    st.markdown("---")
+
+    # Yapay Zeka Seçimi
+    ai_options = [
+        "Gemini 3.8 Flash",
+        "Gemini 3.1 Pro",
+        "Groq Llama 3.3 70B",
+        "Groq Mixtral",
+        "Groq Gemma2 9B"
+    ]
+    st.session_state.selected_ai = st.selectbox("🤖 Yapay Zeka", ai_options, 
+                                                index=ai_options.index(st.session_state.selected_ai), key="ai_sel")
 
     st.markdown("---")
 
@@ -183,33 +290,31 @@ with st.sidebar:
 
     st.markdown("---")
 
-    # ========== STABİL POMODORO ==========
+    # Pomodoro
     st.subheader("⏱️ Pomodoro")
-
     now = time.time()
     if st.session_state.pomodoro_end_time and now < st.session_state.pomodoro_end_time:
         remaining = int(st.session_state.pomodoro_end_time - now)
         mins, secs = divmod(remaining, 60)
         mode = "Çalışma" if st.session_state.pomodoro_mode == "work" else "Mola"
-        st.success(f"**{mode}**  →  {mins:02d}:{secs:02d}")
-        st.caption("Süre bitince butona tekrar basarak yeni tur başlatabilirsin.")
+        st.success(f"**{mode}** → {mins:02d}:{secs:02d}")
     else:
         if st.session_state.pomodoro_end_time:
             st.info("Süre bitti!")
 
-    col1, col2 = st.columns(2)
-    with col1:
-        if st.button("▶ 25 dk", use_container_width=True, key="start_work"):
-            st.session_state.pomodoro_end_time = time.time() + 25 * 60
+    c1, c2 = st.columns(2)
+    with c1:
+        if st.button("▶ 25 dk", use_container_width=True):
+            st.session_state.pomodoro_end_time = time.time() + 25*60
             st.session_state.pomodoro_mode = "work"
             st.rerun()
-    with col2:
-        if st.button("☕ 5 dk", use_container_width=True, key="start_break"):
-            st.session_state.pomodoro_end_time = time.time() + 5 * 60
+    with c2:
+        if st.button("☕ 5 dk", use_container_width=True):
+            st.session_state.pomodoro_end_time = time.time() + 5*60
             st.session_state.pomodoro_mode = "break"
             st.rerun()
 
-    if st.button("⏹ Sıfırla", use_container_width=True, key="reset_pomo"):
+    if st.button("⏹ Sıfırla", use_container_width=True):
         st.session_state.pomodoro_end_time = None
         st.rerun()
 
@@ -218,35 +323,45 @@ with st.sidebar:
 
 # ====================== ANA EKRAN ======================
 st.title("📚 Ders Yardımcım")
-st.caption(f"{selected_grade} → {selected_subject} → **{selected_topic}**")
+st.caption(f"{st.session_state.selected_ai} | {selected_grade} → {selected_subject} → **{selected_topic}**")
 
-# Butonlar
+# Dosya Yükleme
+with st.expander("📄 Soru Fotoğrafı veya PDF Yükle", expanded=False):
+    uploaded = st.file_uploader("Dosya seçin", type=["png", "jpg", "jpeg", "pdf"], key="file_uploader")
+    if uploaded:
+        st.session_state.uploaded_file = uploaded
+        st.success(f"✅ Yüklendi: {uploaded.name}")
+        if uploaded.type.startswith("image"):
+            st.image(uploaded, width=300)
+    if st.session_state.uploaded_file and st.button("🗑️ Dosyayı Kaldır"):
+        st.session_state.uploaded_file = None
+        st.rerun()
+
+# Hızlı butonlar
 c1, c2, c3 = st.columns(3)
 with c1:
     if st.button("📝 Konu Özeti", use_container_width=True):
-        prompt = f"{selected_topic} konusunu {selected_grade} seviyesinde özetle. Temel kavramlar ve önemli noktaları yaz."
-        st.session_state.messages.append({"role": "user", "content": prompt})
+        st.session_state.messages.append({"role": "user", "content": f"{selected_topic} konusunu {selected_grade} seviyesinde özetle."})
         st.rerun()
 with c2:
     if st.button("🧪 Mini Test", use_container_width=True):
-        prompt = f"{selected_topic} ile ilgili 3 çoktan seçmeli soru yaz. Cevapları en sonda göster."
-        st.session_state.messages.append({"role": "user", "content": prompt})
+        st.session_state.messages.append({"role": "user", "content": f"{selected_topic} ile ilgili 3 soruluk test hazırla. Cevapları sonda göster."})
         st.rerun()
 with c3:
-    if st.button("🗑️ Temizle", use_container_width=True):
+    if st.button("🗑️ Sohbeti Temizle", use_container_width=True):
         st.session_state.messages = []
         st.rerun()
 
 # Mesajlar
-for message in st.session_state.messages:
-    with st.chat_message(message["role"]):
-        st.markdown(message["content"])
+for msg in st.session_state.messages:
+    with st.chat_message(msg["role"]):
+        st.markdown(msg["content"])
 
-# Eğer son mesaj kullanıcıdan geldiyse Gemini'ye sor
+# AI cevabı
 if st.session_state.messages and st.session_state.messages[-1]["role"] == "user":
     with st.chat_message("assistant"):
-        with st.spinner("Cevap hazırlanıyor..."):
-            answer = ask_gemini(st.session_state.messages[-1]["content"])
+        with st.spinner(f"{st.session_state.selected_ai} düşünüyor..."):
+            answer = ask_ai(st.session_state.messages[-1]["content"])
             st.markdown(answer)
         st.session_state.messages.append({"role": "assistant", "content": answer})
 
